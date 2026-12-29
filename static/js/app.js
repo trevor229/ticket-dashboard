@@ -192,7 +192,6 @@ async function doAddressSearch() {
       duration: 600,
     });
 
-    showToast(`Found: ${result.display_name.split(',').slice(0, 3).join(',')}`, 'success');
   } catch (err) {
     console.error('Address search error:', err);
     showToast('Address search failed: ' + err.message, 'danger');
