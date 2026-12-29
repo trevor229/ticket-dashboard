@@ -179,3 +179,6 @@ cp data/app.db /backups/app-$(date +%Y%m%d).db
 | Map image missing in modal | Ticket may not have a map yet, or API returned 404 (normal for some tickets) |
 | Nearby page shows no results | Check browser geolocation permission; verify radius/days settings; try larger radius (2000+ ft) |
 | Theme toggle not working | Check localStorage key `ticket-dash-theme`; clear and reload if corrupted |
+
+## AI Disclosure
+This project is nearly entirely written using only local AI (Qwen4-35B-A3B)
