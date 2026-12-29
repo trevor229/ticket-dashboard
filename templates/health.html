@@ -84,7 +84,7 @@
                                 <td>{{ poll.id }}</td>
                                 <td><span class="badge bg-{{ 'primary' if poll.poll_type == 'daily' else 'info' }}">{{ poll.poll_type }}</span></td>
                                 <td><span class="badge bg-{{ 'success' if poll.status == 'completed' else ('danger' if poll.status == 'failed' else 'warning') }}">{{ poll.status }}</span></td>
-                                <td>{{ poll.started_at[:19] if poll.started_at else 'N/A' }}</td>
+                                <td class="poll-timestamp" data-utc="{{ poll.started_at or '' }}"></td>
                                 <td>{{ '%.1f'|format(poll.duration_seconds) if poll.duration_seconds else 'N/A' }}s</td>
                                 <td>{{ poll.tickets_found }}</td>
                                 <td>{{ poll.tickets_new }}</td>
@@ -213,6 +213,27 @@
     </div>
 
     <script>
+      // Format poll timestamps to local timezone
+      (function() {
+        function fmtLocal(isoStr) {
+          if (!isoStr) return 'N/A';
+          const d = new Date(isoStr);
+          if (isNaN(d.getTime())) return 'N/A';
+          const year = d.getFullYear();
+          const month = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          let hours = d.getHours();
+          const minutes = String(d.getMinutes()).padStart(2, '0');
+          const seconds = String(d.getSeconds()).padStart(2, '0');
+          const ampm = hours >= 12 ? 'PM' : 'AM';
+          hours = hours % 12 || 12;
+          return year + '-' + month + '-' + day + ' ' + String(hours).padStart(2, '0') + ':' + minutes + ':' + seconds + ' ' + ampm;
+        }
+        document.querySelectorAll('.poll-timestamp[data-utc]').forEach(function(td) {
+          td.textContent = fmtLocal(td.dataset.utc);
+        });
+      })();
+
       // Theme toggle for health page
       (function() {
         const html = document.documentElement;

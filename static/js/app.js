@@ -702,7 +702,7 @@ async function openTicketModal(ticketNumber) {
             <tr><td><strong>Type:</strong></td><td>${typeLabel}</td></tr>
             <tr><td><strong>Status:</strong></td><td>${ticket.status}</td></tr>
             <tr><td><strong>Call Date:</strong></td><td>${ticket.call_date || 'N/A'}</td></tr>
-            <tr><td><strong>Released:</strong></td><td>${ticket.released_at ? ticket.released_at.substring(0, 19).replace('T', ' ') : 'N/A'}</td></tr>
+            <tr><td><strong>Released:</strong></td><td>${formatTimestamp(ticket.released_at)}</td></tr>
             <tr><td><strong>Type of Work:</strong></td><td>${details.typeOfWork || 'N/A'}</td></tr>
             <tr><td><strong>Work Done For:</strong></td><td>${details.workDoneFor || 'N/A'}</td></tr>
           </table>
@@ -1291,6 +1291,27 @@ function buildMapEmbedUrl(ticketNumber) {
   const template = window.INITIAL_CONFIG.map_embed_url_template;
   if (!template) return null;
   return template.replace('###', ticketNumber);
+}
+
+
+/**
+ * Format an ISO 8601 timestamp to local timezone: YYYY-MM-DD HH:MM:SS AM/PM
+ */
+function formatTimestamp(isoStr) {
+  if (!isoStr) return 'N/A';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return 'N/A';
+
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const seconds = String(d.getSeconds()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+
+  return `${year}-${month}-${day} ${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
 }
 
 
