@@ -323,6 +323,9 @@ function initMap() {
   map = new ol.Map({
     layers: [raster, areasLayer, ticketShapesLayer, ticketsLayer],
     target: 'map',
+    controls: ol.control.defaults().extend([
+      new ol.control.ScaleLine(),
+    ]),
     view: new ol.View({
       center: [-9900000, 4600000], // Roughly Illinois center
       zoom: 7,
