@@ -130,8 +130,17 @@ class PollService:
                     # Use cached details if available, otherwise use search result
                     details = details_map.get(ticket_num, {})
 
-                    # Extract coordinates
-                    lat, lon = extract_coordinates_from_details(details)
+                    # Extract coordinates (only from details we actually fetched)
+                    if details:
+                        lat, lon = extract_coordinates_from_details(details)
+                    else:
+                        # Existing ticket with no fresh details — preserve coords from DB
+                        existing_ticket = await self.db.get_ticket(ticket_num)
+                        if existing_ticket:
+                            lat = existing_ticket.get("latitude")
+                            lon = existing_ticket.get("longitude")
+                        else:
+                            lat, lon = None, None
 
                     # Classify type
                     raw_type = search_result.get("ticketType", "NORMAL")
