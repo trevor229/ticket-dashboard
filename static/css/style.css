@@ -536,6 +536,16 @@
   body.sidebar-open #age-slider-container {
     display: none;
   }
+
+  /* Toast container: constrain width so long messages don't clip */
+  #toast-container {
+    left: 10px !important;
+    right: 10px !important;
+  }
+
+  #toast-container .toast {
+    max-width: 100%;
+  }
 }
 
 /* ==================== Age Filter Slider ==================== */
