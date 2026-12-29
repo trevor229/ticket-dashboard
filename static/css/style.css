@@ -215,6 +215,11 @@
   border-color: var(--td-border);
 }
 
+/* Mobile-only address search button in sidebar footer */
+.sidebar-address-btn {
+  display: none;
+}
+
 
 /* ==================== Sidebar Sections ==================== */
 
@@ -518,6 +523,18 @@
     left: 50%;
     transform: translateX(-50%);
     bottom: 62px;
+  }
+
+  /* Show mobile address search button only on small screens */
+  .sidebar-address-btn {
+    display: inline-block;
+  }
+
+  /* Hide map controls when sidebar is open on mobile */
+  body.sidebar-open #refresh-btn,
+  body.sidebar-open #nearby-btn,
+  body.sidebar-open #age-slider-container {
+    display: none;
   }
 }
 

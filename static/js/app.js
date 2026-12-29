@@ -133,6 +133,7 @@ function initAddressSearch() {
       const sidebar = document.getElementById('sidebar');
       if (sidebar && sidebar.classList.contains('open')) {
         sidebar.classList.remove('open');
+        document.body.classList.remove('sidebar-open');
       }
     });
   }
@@ -834,6 +835,7 @@ function initSidebar() {
   // Toggle sidebar
   toggle.addEventListener('click', () => {
     sidebar.classList.toggle('open');
+    document.body.classList.toggle('sidebar-open', sidebar.classList.contains('open'));
   });
 
   // Refresh button — trigger a poll, then reload tickets
