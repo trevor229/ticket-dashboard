@@ -1,5 +1,6 @@
 """APScheduler setup and poll logic for Ticket Dashboard."""
 
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -108,69 +109,85 @@ class PollService:
             
             # Check which are new
             new_ticket_numbers = []
+            existing_tickets_map = {}  # ticket_num -> db row
             for num in ticket_numbers:
                 existing = await self.db.get_ticket(num)
                 if not existing:
                     new_ticket_numbers.append(num)
+                else:
+                    existing_tickets_map[num] = existing
 
             tickets_new = len(new_ticket_numbers)
             logger.info(f"Daily poll: {tickets_new} new tickets, fetching details...")
 
-            # Fetch details for new tickets
+            # Fetch details for new tickets only
+            details_map = {}
             if new_ticket_numbers:
                 details_map = await self.client.get_ticket_details_batch(new_ticket_numbers)
                 details_fetched = len(details_map)
 
-                # Upsert all tickets (new and existing)
-                for search_result in all_results:
-                    ticket_num = search_result.get("ticketNumber")
-                    if not ticket_num:
-                        continue
+            # Upsert all tickets (new and existing)
+            for search_result in all_results:
+                ticket_num = search_result.get("ticketNumber")
+                if not ticket_num:
+                    continue
 
-                    # Use cached details if available, otherwise use search result
-                    details = details_map.get(ticket_num, {})
-
-                    # Extract coordinates (only from details we actually fetched)
-                    if details:
-                        lat, lon = extract_coordinates_from_details(details)
-                    else:
-                        # Existing ticket with no fresh details — preserve coords from DB
-                        existing_ticket = await self.db.get_ticket(ticket_num)
-                        if existing_ticket:
-                            lat = existing_ticket.get("latitude")
-                            lon = existing_ticket.get("longitude")
-                        else:
-                            lat, lon = None, None
-
-                    # Classify type
-                    raw_type = search_result.get("ticketType", "NORMAL")
-                    classified = classify_ticket_type(raw_type)
-
-                    # Parse releasedAt
-                    released_at_str = search_result.get("releasedAt")
-                    released_at = None
-                    if released_at_str:
+                # Determine details: fresh from API, or preserve from DB raw_json
+                if ticket_num in details_map:
+                    details = details_map[ticket_num]
+                else:
+                    # Existing ticket — recover details from stored raw_json
+                    existing_ticket = existing_tickets_map.get(ticket_num)
+                    if existing_ticket and existing_ticket.get("raw_json"):
                         try:
-                            released_at = datetime.fromisoformat(released_at_str.replace("Z", "+00:00"))
-                        except Exception:
-                            pass
+                            stored = json.loads(existing_ticket["raw_json"])
+                            details = stored.get("details", {})
+                        except (json.JSONDecodeError, TypeError):
+                            details = {}
+                    else:
+                        details = {}
 
-                    # Upsert
-                    is_new = await self.db.upsert_ticket(
-                        ticket_number=ticket_num,
-                        state_code=self.config.api.state,
-                        ticket_type=classified,
-                        status=search_result.get("status", "Unknown"),
-                        call_date=search_result.get("callDate"),
-                        released_at=released_at,
-                        county=search_result.get("county"),
-                        city=search_result.get("city"),
-                        address=search_result.get("address"),
-                        cross_street=search_result.get("crossStreet"),
-                        latitude=lat,
-                        longitude=lon,
-                        raw_json={**search_result, "details": details},
-                    )
+                # Extract coordinates from whatever details we have
+                if details:
+                    lat, lon = extract_coordinates_from_details(details)
+                else:
+                    # No details at all — preserve coords from DB
+                    existing_ticket = existing_tickets_map.get(ticket_num)
+                    if existing_ticket:
+                        lat = existing_ticket.get("latitude")
+                        lon = existing_ticket.get("longitude")
+                    else:
+                        lat, lon = None, None
+
+                # Classify type
+                raw_type = search_result.get("ticketType", "NORMAL")
+                classified = classify_ticket_type(raw_type)
+
+                # Parse releasedAt
+                released_at_str = search_result.get("releasedAt")
+                released_at = None
+                if released_at_str:
+                    try:
+                        released_at = datetime.fromisoformat(released_at_str.replace("Z", "+00:00"))
+                    except Exception:
+                        pass
+
+                # Upsert
+                is_new = await self.db.upsert_ticket(
+                    ticket_number=ticket_num,
+                    state_code=self.config.api.state,
+                    ticket_type=classified,
+                    status=search_result.get("status", "Unknown"),
+                    call_date=search_result.get("callDate"),
+                    released_at=released_at,
+                    county=search_result.get("county"),
+                    city=search_result.get("city"),
+                    address=search_result.get("address"),
+                    cross_street=search_result.get("crossStreet"),
+                    latitude=lat,
+                    longitude=lon,
+                    raw_json={**search_result, "details": details},
+                )
 
             # Check notification areas for new tickets
             await self._check_notification_areas(all_results)
@@ -278,53 +295,79 @@ class PollService:
 
             # Check which are new
             new_ticket_numbers = []
+            existing_tickets_map = {}  # ticket_num -> db row
             for num in [t.get("ticketNumber") for t in all_results if t.get("ticketNumber")]:
                 existing = await self.db.get_ticket(num)
                 if not existing:
                     new_ticket_numbers.append(num)
+                else:
+                    existing_tickets_map[num] = existing
 
             tickets_new = len(new_ticket_numbers)
 
-            # Fetch details for new tickets
+            # Fetch details for new tickets only
+            details_map = {}
             if new_ticket_numbers:
                 details_map = await self.client.get_ticket_details_batch(new_ticket_numbers)
                 details_fetched = len(details_map)
 
-                # Upsert all tickets
-                for search_result in all_results:
-                    ticket_num = search_result.get("ticketNumber")
-                    if not ticket_num:
-                        continue
+            # Upsert all tickets
+            for search_result in all_results:
+                ticket_num = search_result.get("ticketNumber")
+                if not ticket_num:
+                    continue
 
-                    details = details_map.get(ticket_num, {})
-                    lat, lon = extract_coordinates_from_details(details)
-
-                    raw_type = search_result.get("ticketType", "DAMAGE")
-                    classified = classify_ticket_type(raw_type)
-
-                    released_at_str = search_result.get("releasedAt")
-                    released_at = None
-                    if released_at_str:
+                # Determine details: fresh from API, or preserve from DB raw_json
+                if ticket_num in details_map:
+                    details = details_map[ticket_num]
+                else:
+                    existing_ticket = existing_tickets_map.get(ticket_num)
+                    if existing_ticket and existing_ticket.get("raw_json"):
                         try:
-                            released_at = datetime.fromisoformat(released_at_str.replace("Z", "+00:00"))
-                        except Exception:
-                            pass
+                            stored = json.loads(existing_ticket["raw_json"])
+                            details = stored.get("details", {})
+                        except (json.JSONDecodeError, TypeError):
+                            details = {}
+                    else:
+                        details = {}
 
-                    await self.db.upsert_ticket(
-                        ticket_number=ticket_num,
-                        state_code=self.config.api.state,
-                        ticket_type=classified,
-                        status=search_result.get("status", "Unknown"),
-                        call_date=search_result.get("callDate"),
-                        released_at=released_at,
-                        county=search_result.get("county"),
-                        city=search_result.get("city"),
-                        address=search_result.get("address"),
-                        cross_street=search_result.get("crossStreet"),
-                        latitude=lat,
-                        longitude=lon,
-                        raw_json={**search_result, "details": details},
-                    )
+                # Extract coordinates from whatever details we have
+                if details:
+                    lat, lon = extract_coordinates_from_details(details)
+                else:
+                    existing_ticket = existing_tickets_map.get(ticket_num)
+                    if existing_ticket:
+                        lat = existing_ticket.get("latitude")
+                        lon = existing_ticket.get("longitude")
+                    else:
+                        lat, lon = None, None
+
+                raw_type = search_result.get("ticketType", "DAMAGE")
+                classified = classify_ticket_type(raw_type)
+
+                released_at_str = search_result.get("releasedAt")
+                released_at = None
+                if released_at_str:
+                    try:
+                        released_at = datetime.fromisoformat(released_at_str.replace("Z", "+00:00"))
+                    except Exception:
+                        pass
+
+                await self.db.upsert_ticket(
+                    ticket_number=ticket_num,
+                    state_code=self.config.api.state,
+                    ticket_type=classified,
+                    status=search_result.get("status", "Unknown"),
+                    call_date=search_result.get("callDate"),
+                    released_at=released_at,
+                    county=search_result.get("county"),
+                    city=search_result.get("city"),
+                    address=search_result.get("address"),
+                    cross_street=search_result.get("crossStreet"),
+                    latitude=lat,
+                    longitude=lon,
+                    raw_json={**search_result, "details": details},
+                )
 
             duration = None
             cursor = await self.db.db.execute(
