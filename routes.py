@@ -510,6 +510,24 @@ def _haversine_miles(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
     return R * c
 
 
+# ==================== Manual Refresh ====================
+
+
+@router.post("/api/refresh")
+async def manual_refresh(request: Request):
+    """Trigger a daily poll manually (requires at least one display city)."""
+    db = get_db(request)
+    poll_service = request.app.state.poll_service
+
+    cities = await db.get_display_cities(enabled_only=True)
+    if not cities:
+        raise HTTPException(status_code=400, detail="No display cities configured. Add at least one city first.")
+
+    logger.info("Manual refresh triggered via UI")
+    result = await poll_service.run_daily_poll()
+    return {"message": "Poll completed", "result": result}
+
+
 # ==================== Notification Testing ====================
 
 class TestNotificationRequest(BaseModel):

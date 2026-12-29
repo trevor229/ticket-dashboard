@@ -16,6 +16,34 @@ let drawMap, drawVectorSource, drawInteraction;
 let ticketShapesSource;
 let selectedTicketNumber = null;
 
+// ==================== Toast Notifications ====================
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container') || (() => {
+    const el = document.createElement('div');
+    el.id = 'toast-container';
+    el.style.cssText = 'position:fixed;top:15px;right:15px;z-index:9999;display:flex;flex-direction:column;gap:8px;';
+    document.body.appendChild(el);
+    return el;
+  })();
+
+  const toast = document.createElement('div');
+  const bgClass = { success: 'text-bg-success', warning: 'text-bg-warning', danger: 'text-bg-danger', info: 'text-bg-info' }[type] || 'text-bg-info';
+  toast.className = `toast align-items-center border-0 ${bgClass}`;
+  toast.setAttribute('role', 'alert');
+  toast.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body">${message}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  `;
+  container.appendChild(toast);
+
+  const bsToast = new bootstrap.Toast(toast, { delay: 4000 });
+  bsToast.show();
+  toast.addEventListener('hidden.bs.toast', () => toast.remove());
+}
+
 // ==================== Initialization ====================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -633,9 +661,25 @@ function initSidebar() {
     sidebar.classList.toggle('open');
   });
 
-  // Refresh button
-  refreshBtn.addEventListener('click', () => {
-    loadTickets();
+  // Refresh button — trigger a poll, then reload tickets
+  refreshBtn.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    refreshBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Polling...';
+    try {
+      const resp = await fetch('/api/refresh', { method: 'POST' });
+      if (!resp.ok) {
+        const err = await resp.json();
+        showToast(err.detail || 'Refresh failed', 'warning');
+      } else {
+        showToast('Poll complete — tickets updated', 'success');
+      }
+    } catch (e) {
+      showToast('Refresh failed: ' + e.message, 'danger');
+    } finally {
+      refreshBtn.disabled = false;
+      refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+      loadTickets();
+    }
   });
 
   // Section collapse toggles

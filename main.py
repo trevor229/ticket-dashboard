@@ -91,10 +91,14 @@ async def lifespan(app: FastAPI):
     scheduler.start()
     logger.info("Scheduler started")
 
-    # Optional: poll on startup
+    # Optional: poll on startup (only if at least one display city exists)
     if config.polling.poll_on_startup:
-        logger.info("Polling on startup enabled, triggering initial daily poll...")
-        await poll_service.run_daily_poll()
+        cities = await database.get_display_cities(enabled_only=True)
+        if cities:
+            logger.info("Polling on startup enabled, triggering initial daily poll...")
+            await poll_service.run_daily_poll()
+        else:
+            logger.info("Polling on startup enabled but no display cities configured — skipping. Add cities and click Refresh.")
 
     logger.info(f"Ticket Dashboard ready at http://{config.server.host}:{config.server.port}")
 
