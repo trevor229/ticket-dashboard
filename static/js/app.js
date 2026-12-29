@@ -361,7 +361,7 @@ function attachTicketClickHandler() {
   // Change cursor on hover
   map.on('pointermove', evt => {
     const feature = map.forEachFeatureAtPixel(evt.pixel, f => f);
-    map.getTarget().style.cursor = feature && feature.get('ticketNumber') ? 'pointer' : '';
+    document.getElementById(map.getTarget()).style.cursor = feature && feature.get('ticketNumber') ? 'pointer' : '';
   });
 }
 
@@ -677,7 +677,7 @@ function initSidebar() {
       showToast('Refresh failed: ' + e.message, 'danger');
     } finally {
       refreshBtn.disabled = false;
-      refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+      refreshBtn.innerHTML = '&#8635; Refresh';
       loadTickets();
     }
   });
