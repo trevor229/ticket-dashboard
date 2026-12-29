@@ -374,6 +374,7 @@ async def get_public_config(request: Request):
         },
         "tickets": {
             "retention_days": config.tickets.retention_days,
+            "age_slider_default": config.tickets.age_slider_default,
             "ticket_url_template": config.tickets.ticket_url_template,
             "map_embed_url_template": config.tickets.map_embed_url_template,
         },

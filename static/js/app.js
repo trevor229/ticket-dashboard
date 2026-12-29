@@ -50,15 +50,19 @@ function initAgeSlider() {
   const slider = document.getElementById('age-slider');
   const label = document.getElementById('age-slider-label');
   const maxDays = window.INITIAL_CONFIG.retention_days || 7;
+  const defaultVal = window.INITIAL_CONFIG.age_slider_default || maxDays;
 
   slider.max = maxDays;
-  slider.value = maxDays;
+  // Clamp default between min (1) and max (retention_days)
+  slider.value = Math.min(Math.max(1, defaultVal), maxDays);
   slider.step = maxDays <= 3 ? 0.5 : (maxDays <= 14 ? 1 : 2);
-  label.textContent = `Show tickets \u2264 ${maxDays} days`;
+
+  const val = parseFloat(slider.value);
+  label.textContent = `Show tickets \u2264 ${val % 1 === 0 ? val : val.toFixed(1)} day${val == 1 ? '' : 's'}`;
 
   slider.addEventListener('input', () => {
-    const val = parseFloat(slider.value);
-    label.textContent = `Show tickets \u2264 ${val % 1 === 0 ? val : val.toFixed(1)} day${val == 1 ? '' : 's'}`;
+    const v = parseFloat(slider.value);
+    label.textContent = `Show tickets \u2264 ${v % 1 === 0 ? v : v.toFixed(1)} day${v == 1 ? '' : 's'}`;
     applyAgeFilter();
   });
 }

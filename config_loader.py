@@ -29,6 +29,7 @@ class TicketConfig:
     max_results_display: int = 1000
     ticket_url_template: str = "https://julie.iprism.occinc.com/search-tickets/IL/###"
     map_embed_url_template: str = "https://julie.iprism.occinc.com/v1/public/tickets/IL/###/map"
+    age_slider_default: float = 7  # Initial slider position (days); clamped to [min=1, max=retention_days]
 
 
 @dataclass

@@ -18,6 +18,7 @@ polling:
 # Ticket Display
 tickets:
   retention_days: 7  # Remove from map after N days (unless bookmarked)
+  age_slider_default: 7  # Initial slider position in days (clamped to 1..retention_days)
   max_results_display: 1000  # Warning threshold
   ticket_url_template: "https://julie.iprism.occinc.com/search-tickets/IL/###"  # ### = ticket number
   map_embed_url_template: "https://julie.iprism.occinc.com/v1/public/tickets/IL/###/map"  # PNG image of ticket location
