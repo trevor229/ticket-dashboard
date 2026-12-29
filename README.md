@@ -89,6 +89,7 @@ sudo -u ticketdash python3.12 -m venv venv
 sudo -u ticketdash ./venv/bin/pip install -r requirements.txt
 
 # 4. Edit config.yaml (notifications, cron times, etc.)
+sudo -u ticketdash mv config.yaml.example config.yaml
 sudo -u ticketdash nano config.yaml
 
 # 5. Install systemd service
