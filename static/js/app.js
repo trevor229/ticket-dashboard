@@ -665,33 +665,9 @@ async function openTicketModal(ticketNumber) {
 
     const raw = ticket.raw_data || {};
     const details = raw.details || {};
-    const responses = details.responses || [];
     const typeLabel = capitalizeFirst(ticket.ticket_type);
     const ticketUrl = buildTicketUrl(ticket.ticket_number);
     const mapEmbedUrl = buildMapEmbedUrl(ticket.ticket_number);
-
-    // Group responses by member code
-    const responsesByMember = {};
-    responses.forEach(r => {
-      if (!responsesByMember[r.memberCode]) {
-        responsesByMember[r.memberCode] = [];
-      }
-      responsesByMember[r.memberCode].push(r);
-    });
-
-    let responsesHtml = '';
-    for (const [member, respList] of Object.entries(responsesByMember)) {
-      respList.forEach(r => {
-        responsesHtml += `
-          <tr>
-            <td>${r.memberCode}</td>
-            <td>${r.facilityType || 'N/A'}</td>
-            <td>${r.label}</td>
-            <td>${formatTimestamp(r.postedAt)}</td>
-          </tr>
-        `;
-      });
-    }
 
     const html = `
       <div class="row mb-3">
@@ -741,27 +717,6 @@ async function openTicketModal(ticketNumber) {
             <tr><td><strong>Name:</strong></td><td>${details.caller.name}</td></tr>
             <tr><td><strong>Company:</strong></td><td>${details.caller.company || 'N/A'}</td></tr>
           </table>
-        </div>
-      ` : ''}
-
-      ${responses.length > 0 ? `
-        <div>
-          <h6>Member Responses (${responses.length})</h6>
-          <div class="table-responsive">
-            <table class="table table-sm table-hover">
-              <thead>
-                <tr>
-                  <th>Member Code</th>
-                  <th>Facility Type</th>
-                  <th>Status</th>
-                  <th>Posted At</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${responsesHtml}
-              </tbody>
-            </table>
-          </div>
         </div>
       ` : ''}
     `;
