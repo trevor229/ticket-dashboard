@@ -83,6 +83,113 @@ function applyAgeFilter() {
   ticketVectorSource.changed();
 }
 
+// ==================== Address Search (Geocoding) ====================
+
+let addressMarkerSource = null;
+
+function initAddressSearch() {
+  const searchBtn = document.getElementById('address-search-btn');
+  const searchBar = document.getElementById('address-search-bar');
+  const input = document.getElementById('address-input');
+  const goBtn = document.getElementById('address-search-go');
+  const closeBtn = document.getElementById('address-search-close');
+
+  // Create a dedicated source for the address marker
+  addressMarkerSource = new ol.source.Vector();
+  const markerLayer = new ol.layer.Vector({
+    source: addressMarkerSource,
+    style: new ol.style.Style({
+      image: new ol.style.Circle({
+        radius: 8,
+        fill: new ol.style.Fill({ color: 'rgba(16, 185, 129, 0.9)' }),
+        stroke: new ol.style.Stroke({ color: '#fff', width: 2 }),
+      }),
+    }),
+  });
+  map.addLayer(markerLayer);
+
+  // Toggle search bar
+  searchBtn.addEventListener('click', () => {
+    searchBar.classList.toggle('d-none');
+    if (!searchBar.classList.contains('d-none')) {
+      input.focus();
+    }
+  });
+
+  closeBtn.addEventListener('click', () => {
+    searchBar.classList.add('d-none');
+    addressMarkerSource.clear();
+  });
+
+  // Search on button click or Enter
+  goBtn.addEventListener('click', () => doAddressSearch());
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') doAddressSearch();
+  });
+}
+
+async function doAddressSearch() {
+  const input = document.getElementById('address-input');
+  const query = input.value.trim();
+  if (!query) return;
+
+  goBtn_disabled(true);
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`;
+    const resp = await fetch(url, {
+      headers: { 'Accept': 'application/json' }
+    });
+
+    if (!resp.ok) throw new Error(`Geocoder returned ${resp.status}`);
+
+    const results = await resp.json();
+
+    if (results.length === 0) {
+      showToast('Address not found. Try adding city/state.', 'warning');
+      goBtn_disabled(false);
+      return;
+    }
+
+    const result = results[0];
+    const lon = parseFloat(result.lon);
+    const lat = parseFloat(result.lat);
+
+    // Clear previous marker and add new one
+    addressMarkerSource.clear();
+    const feature = new ol.Feature({
+      geometry: new ol.geom.Point(ol.proj.fromLonLat([lon, lat])),
+    });
+    feature.set('addressLabel', result.display_name);
+    addressMarkerSource.addFeature(feature);
+
+    // Pan/zoom to the result
+    map.getView().animate({
+      center: ol.proj.fromLonLat([lon, lat]),
+      zoom: 16,
+      duration: 600,
+    });
+
+    showToast(`Found: ${result.display_name.split(',').slice(0, 3).join(',')}`, 'success');
+  } catch (err) {
+    console.error('Address search error:', err);
+    showToast('Address search failed: ' + err.message, 'danger');
+  } finally {
+    goBtn_disabled(false);
+  }
+}
+
+function goBtn_disabled(disabled) {
+  const btn = document.getElementById('address-search-go');
+  if (disabled) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = '&#128269;';
+  }
+}
+
 // ==================== Initialization ====================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -91,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initModals();
   initSidebar();
   initAgeSlider();
+  initAddressSearch();
   loadTickets();
 });
 
