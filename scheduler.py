@@ -104,10 +104,10 @@ class PollService:
 
             logger.info(f"Daily poll found {tickets_found} tickets")
 
-            # Fetch details for new tickets (not already in DB)
+            # Fetch details for ALL tickets so member responses stay fresh
             ticket_numbers = [t.get("ticketNumber") for t in all_results if t.get("ticketNumber")]
-            
-            # Check which are new
+
+            # Check which are new (for logging)
             new_ticket_numbers = []
             existing_tickets_map = {}  # ticket_num -> db row
             for num in ticket_numbers:
@@ -118,12 +118,12 @@ class PollService:
                     existing_tickets_map[num] = existing
 
             tickets_new = len(new_ticket_numbers)
-            logger.info(f"Daily poll: {tickets_new} new tickets, fetching details...")
+            logger.info(f"Daily poll: {tickets_new} new tickets, fetching details for all {len(ticket_numbers)}...")
 
-            # Fetch details for new tickets only
+            # Fetch details for all tickets (new and existing) to keep member responses current
             details_map = {}
-            if new_ticket_numbers:
-                details_map = await self.client.get_ticket_details_batch(new_ticket_numbers)
+            if ticket_numbers:
+                details_map = await self.client.get_ticket_details_batch(ticket_numbers)
                 details_fetched = len(details_map)
 
             # Upsert all tickets (new and existing)
@@ -293,10 +293,11 @@ class PollService:
             tickets_found = len(all_results)
             logger.info(f"Hourly poll found {tickets_found} damage/exposed tickets")
 
-            # Check which are new
+            # Check which are new (for logging)
             new_ticket_numbers = []
             existing_tickets_map = {}  # ticket_num -> db row
-            for num in [t.get("ticketNumber") for t in all_results if t.get("ticketNumber")]:
+            all_ticket_numbers = [t.get("ticketNumber") for t in all_results if t.get("ticketNumber")]
+            for num in all_ticket_numbers:
                 existing = await self.db.get_ticket(num)
                 if not existing:
                     new_ticket_numbers.append(num)
@@ -305,10 +306,10 @@ class PollService:
 
             tickets_new = len(new_ticket_numbers)
 
-            # Fetch details for new tickets only
+            # Fetch details for all tickets to keep member responses current
             details_map = {}
-            if new_ticket_numbers:
-                details_map = await self.client.get_ticket_details_batch(new_ticket_numbers)
+            if all_ticket_numbers:
+                details_map = await self.client.get_ticket_details_batch(all_ticket_numbers)
                 details_fetched = len(details_map)
 
             # Upsert all tickets

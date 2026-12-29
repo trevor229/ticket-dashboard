@@ -687,7 +687,7 @@ async function openTicketModal(ticketNumber) {
             <td>${r.memberCode}</td>
             <td>${r.facilityType || 'N/A'}</td>
             <td>${r.label}</td>
-            <td>${r.postedAt ? r.postedAt.substring(0, 19).replace('T', ' ') : 'N/A'}</td>
+            <td>${formatTimestamp(r.postedAt)}</td>
           </tr>
         `;
       });
