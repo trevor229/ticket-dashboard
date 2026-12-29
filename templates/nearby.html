@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Nearby Tickets — 811 Dashboard</title>
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/ol.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    /* Nearby page specific styles */
+    body { margin: 0; overflow: hidden; }
+
+    .nearby-panel {
+      position: absolute;
+      top: 15px;
+      left: 69px;
+      z-index: 1000;
+      background: var(--td-sidebar-bg);
+      border: 1px solid var(--td-border);
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      padding: 12px 16px;
+      max-width: 340px;
+      width: calc(100% - 84px);
+    }
+
+    .nearby-panel h6 {
+      margin-bottom: 10px;
+      font-weight: 600;
+      color: var(--td-text-heading);
+    }
+
+    .nearby-controls {
+      display: flex;
+      gap: 8px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+
+    .nearby-controls .form-group {
+      flex: 1;
+      min-width: 80px;
+    }
+
+    .nearby-controls label {
+      font-size: 0.75rem;
+      margin-bottom: 2px;
+      display: block;
+      color: var(--td-text-muted);
+    }
+
+    .nearby-controls input, .nearby-controls select {
+      font-size: 0.85rem;
+    }
+
+    #locate-btn {
+      white-space: nowrap;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+    }
+
+    .nearby-status {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--td-text-muted);
+    }
+
+    .nearby-results {
+      position: absolute;
+      bottom: 15px;
+      left: 69px;
+      z-index: 1000;
+      background: var(--td-sidebar-bg);
+      border: 1px solid var(--td-border);
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+      max-width: 360px;
+      width: calc(100% - 84px);
+      max-height: 40vh;
+      overflow-y: auto;
+    }
+
+    .nearby-results-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--td-border);
+      font-weight: 600;
+      font-size: 0.9rem;
+      position: sticky;
+      top: 0;
+      background: var(--td-sidebar-bg);
+      color: var(--td-text-heading);
+    }
+
+    .nearby-ticket-item {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--td-border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .nearby-ticket-item:hover {
+      background: var(--td-hover-bg);
+    }
+
+    .nearby-ticket-item:last-child {
+      border-bottom: none;
+    }
+
+    .nearby-ticket-item .ticket-num {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--td-text-heading);
+    }
+
+    .nearby-ticket-item .ticket-meta {
+      font-size: 0.78rem;
+      color: var(--td-text-muted);
+    }
+
+    .nearby-ticket-item .ticket-dist {
+      float: right;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #3B82F6;
+    }
+
+    .back-link {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      z-index: 1001;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-size: 1.3rem;
+      text-decoration: none;
+      background: var(--td-sidebar-bg);
+      color: var(--td-text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .back-link:hover {
+      color: #3B82F6;
+    }
+
+    /* Theme toggle */
+    .theme-toggle {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      z-index: 1000;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-size: 1.2rem;
+      background: var(--td-sidebar-bg);
+      color: var(--td-text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Nearby popup */
+    .nearby-popup {
+      background: var(--td-popup-bg);
+      color: var(--td-popup-text);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.35);
+      border-radius: 8px;
+      padding: 12px;
+      bottom: 14px;
+      left: -140px;
+      width: 280px;
+      z-index: 100;
+    }
+
+    .nearby-popup::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      margin-left: -10px;
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 10px solid var(--td-popup-bg);
+    }
+
+    .nearby-popup h6 {
+      font-weight: 600;
+      color: var(--td-popup-heading);
+      margin-bottom: 8px;
+    }
+
+    .nearby-popup .table td {
+      padding: 3px 6px;
+      border: none;
+      color: var(--td-popup-text);
+    }
+
+    .popup-close {
+      position: absolute;
+      top: 4px;
+      right: 8px;
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--td-text-muted);
+      padding: 0 4px;
+    }
+
+    .popup-close:hover {
+      color: var(--td-text-heading);
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 576px) {
+      .nearby-panel {
+        left: 10px;
+        top: 68px;
+        width: calc(100% - 20px);
+        max-width: none;
+      }
+      .nearby-results {
+        left: 10px;
+        bottom: 10px;
+        width: calc(100% - 20px);
+        max-width: none;
+        max-height: 35vh;
+      }
+      .back-link {
+        top: 10px;
+        left: 10px;
+      }
+      .theme-toggle {
+        top: 10px;
+        right: 10px;
+      }
+      .nearby-popup {
+        width: 240px;
+        left: -120px;
+      }
+    }
+
+    body {
+      background-color: var(--td-map-bg);
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <a href="/" class="back-link" title="Back to Map">&larr;</a>
+
+  <button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">
+    <span id="theme-icon">&#9790;</span>
+  </button>
+
+  <div class="nearby-panel">
+    <h6>Nearby Ticket Search</h6>
+    <div class="nearby-controls">
+      <div class="form-group">
+        <label for="radius-input">Radius (ft)</label>
+        <input type="number" id="radius-input" class="form-control form-control-sm" value="1000" min="100" max="10000" step="100">
+      </div>
+      <div class="form-group">
+        <label for="days-input">Days Back</label>
+        <input type="number" id="days-input" class="form-control form-control-sm" value="14" min="1" max="90" step="1">
+      </div>
+      <button id="locate-btn" class="btn btn-primary btn-sm">
+        <span id="locate-icon">&#x1F4CD;</span> Locate Me
+      </button>
+    </div>
+    <div class="nearby-status" id="nearby-status">Tap "Locate Me" to search for tickets near you.</div>
+  </div>
+
+  <div class="nearby-results" id="nearby-results" style="display:none;">
+    <div class="nearby-results-header" id="results-header">Results</div>
+    <div id="results-list"></div>
+  </div>
+
+  <script src="/static/vendor/ol.js"></script>
+  <script>
+    // ==================== Theme Toggle ====================
+    (function() {
+      const html = document.documentElement;
+      const btn = document.getElementById('theme-toggle');
+      const icon = document.getElementById('theme-icon');
+
+      function applyTheme(theme) {
+        html.setAttribute('data-theme', theme);
+        localStorage.setItem('ticket-dash-theme', theme);
+        icon.innerHTML = theme === 'dark' ? '&#9790;' : '&#9728;';
+        // Update OL map background for dark mode
+        if (window._nearbyMap) {
+          const bg = theme === 'dark' ? '#1a1a2e' : '#fff';
+          document.getElementById('map').style.background = bg;
+        }
+      }
+
+      const saved = localStorage.getItem('ticket-dash-theme') || 'dark';
+      applyTheme(saved);
+
+      btn.addEventListener('click', function() {
+        const current = html.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+    })();
+
+    // ==================== Map Setup ====================
+    const map = new ol.Map({
+      target: 'map',
+      layers: [
+        new ol.layer.Tile({
+          source: new ol.source.OSM()
+        })
+      ],
+      view: new ol.View({
+        center: ol.proj.fromLonLat([-88.0, 41.5]),
+        zoom: 12
+      })
+    });
+    window._nearbyMap = map;
+
+    // Dark mode background
+    if (document.documentElement.getAttribute('data-theme') === 'dark') {
+      document.getElementById('map').style.background = '#1a1a2e';
+    }
+
+    // ==================== User Position & Circle ====================
+    let userPosition = null;  // [lon, lat] in EPSG:4326
+    let accuracyCircle = null;
+    let searchCircleSource = new ol.source.Vector();
+    let searchCircleLayer = new ol.layer.Vector({
+      source: searchCircleSource,
+      style: new ol.style.Style({
+        fill: new ol.style.Fill({ color: 'rgba(59, 130, 246, 0.1)' }),
+        stroke: new ol.style.Stroke({ color: '#3B82F6', width: 2, lineDash: [6, 4] })
+      })
+    });
+
+    let ticketSource = new ol.source.Vector();
+    let ticketLayer = new ol.layer.Vector({
+      source: ticketSource,
+      style: new ol.style.Style({
+        image: new ol.style.Circle({
+          radius: 7,
+          fill: new ol.style.Fill({ color: '#3B82F6' }),
+          stroke: new ol.style.Stroke({ color: '#fff', width: 2 })
+        })
+      })
+    });
+
+    map.addLayer(searchCircleLayer);
+    map.addLayer(ticketLayer);
+
+    // ==================== Geolocation ====================
+    const locateBtn = document.getElementById('locate-btn');
+    const statusEl = document.getElementById('nearby-status');
+    const resultsPanel = document.getElementById('nearby-results');
+    const resultsHeader = document.getElementById('results-header');
+    const resultsList = document.getElementById('results-list');
+
+    locateBtn.addEventListener('click', function() {
+      if (!navigator.geolocation) {
+        statusEl.textContent = 'Geolocation not supported by this browser.';
+        return;
+      }
+
+      statusEl.textContent = 'Getting location...';
+      locateBtn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const acc = pos.coords.accuracy;
+          userPosition = [lon, lat];
+
+          statusEl.textContent = 'Location acquired (' + Math.round(acc) + 'm accuracy). Searching...';
+
+          // Update map view
+          map.getView().animate({
+            center: ol.proj.fromLonLat([lon, lat]),
+            zoom: 15,
+            duration: 600
+          });
+
+          // Draw accuracy circle
+          searchCircleSource.clear();
+          const accRadiusM = Math.max(acc, 20);
+          const accCircle = new ol.geom.Point(ol.proj.fromLonLat([lon, lat]));
+          // Use a polygon for accuracy circle
+          const pts = [];
+          for (let i = 0; i <= 64; i++) {
+            const angle = (2 * Math.PI * i) / 64;
+            const dlat = (accRadiusM / 111320) * Math.sin(angle);
+            const dlon = (accRadiusM / (111320 * Math.cos(lat * Math.PI / 180))) * Math.cos(angle);
+            pts.push(ol.proj.fromLonLat([lon + dlon, lat + dlat]));
+          }
+          const accPoly = new ol.geom.Polygon([pts]);
+          searchCircleSource.addFeature(new ol.Feature({ geometry: accPoly }));
+
+          // Search tickets
+          doSearch(lat, lon);
+        },
+        function(err) {
+          locateBtn.disabled = false;
+          let msg = 'Location error: ';
+          if (err.code === 1) msg += 'Permission denied. Allow location access.';
+          else if (err.code === 2) msg += 'Position unavailable.';
+          else if (err.code === 3) msg += 'Timeout.';
+          else msg += err.message;
+          statusEl.textContent = msg;
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 60000
+        }
+      );
+    });
+
+    // ==================== Ticket Popup ====================
+    let ticketPopup = null;
+
+    function showTicketPopup(coord, html) {
+      if (!ticketPopup) {
+        const el = document.createElement('div');
+        el.className = 'ol-popup nearby-popup';
+        ticketPopup = new ol.Overlay({
+          element: el,
+          offset: [0, -12],
+          positioning: 'bottom-center',
+          stopEvent: false,
+        });
+        map.addOverlay(ticketPopup);
+      }
+
+      const el = ticketPopup.getElement();
+      el.innerHTML = html + '<button class="popup-close" title="Close">&times;</button>';
+      ticketPopup.setPosition(coord);
+
+      // Close button handler
+      el.querySelector('.popup-close').addEventListener('click', function() {
+        ticketPopup.setPosition(undefined);
+      });
+
+      // Auto-pan so popup doesn't cover the pin
+      const view = map.getView();
+      const size = map.getSize();
+      const pixel = map.getPixelFromCoordinate(coord);
+      if (pixel[1] < size[1] * 0.5) {
+        const res = view.getResolution();
+        view.animate({
+          center: [coord[0], coord[1] + 220 * res * 0.4],
+          duration: 300,
+        });
+      }
+    }
+
+    // ==================== Ticket Search ====================
+    async function doSearch(lat, lon) {
+      const radiusFt = parseInt(document.getElementById('radius-input').value) || 1000;
+      const daysBack = parseInt(document.getElementById('days-input').value) || 14;
+
+      statusEl.textContent = 'Searching tickets within ' + radiusFt + ' ft over last ' + daysBack + ' days...';
+
+      try {
+        const url = '/api/nearby/tickets?lat=' + lat + '&lon=' + lon +
+                    '&radius_ft=' + radiusFt + '&days_back=' + daysBack;
+        const resp = await fetch(url);
+
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.error || 'Search failed (' + resp.status + ')');
+        }
+
+        const data = await resp.json();
+        locateBtn.disabled = false;
+
+        // Draw search radius circle on map
+        drawSearchCircle(lat, lon, radiusFt);
+
+        // Render tickets on map
+        ticketSource.clear();
+        const tickets = data.tickets || [];
+
+        tickets.forEach(function(t) {
+          const feat = new ol.Feature({
+            geometry: new ol.geom.Point(ol.proj.fromLonLat([t.longitude, t.latitude])),
+            ticketData: t
+          });
+          ticketSource.addFeature(feat);
+        });
+
+        // Update results panel
+        renderResults(tickets, radiusFt, daysBack);
+
+        if (tickets.length === 0) {
+          statusEl.textContent = 'No tickets found within ' + radiusFt + ' ft over last ' + daysBack + ' days.';
+        } else {
+          statusEl.textContent = 'Found ' + tickets.length + ' ticket(s) within ' + radiusFt + ' ft.';
+        }
+
+      } catch (e) {
+        locateBtn.disabled = false;
+        statusEl.textContent = 'Search error: ' + e.message;
+      }
+    }
+
+    function drawSearchCircle(lat, lon, radiusFt) {
+      const radiusM = radiusFt * 0.3048;
+      const pts = [];
+      for (let i = 0; i <= 64; i++) {
+        const angle = (2 * Math.PI * i) / 64;
+        const dlat = (radiusM / 111320) * Math.sin(angle);
+        const dlon = (radiusM / (111320 * Math.cos(lat * Math.PI / 180))) * Math.cos(angle);
+        pts.push(ol.proj.fromLonLat([lon + dlon, lat + dlat]));
+      }
+      const poly = new ol.geom.Polygon([pts]);
+      // Remove old search circle features (keep accuracy ones)
+      const toRemove = [];
+      searchCircleSource.forEachFeature(function(feat) {
+        if (!feat.get('isAccuracy')) toRemove.push(feat);
+      });
+      toRemove.forEach(function(feat) { searchCircleSource.removeFeature(feat); });
+
+      const feat = new ol.Feature({ geometry: poly, isSearch: true });
+      feat.setStyle(new ol.style.Style({
+        fill: new ol.style.Fill({ color: 'rgba(59, 130, 246, 0.08)' }),
+        stroke: new ol.style.Stroke({ color: '#3B82F6', width: 2 })
+      }));
+      searchCircleSource.addFeature(feat);
+    }
+
+    function renderResults(tickets, radiusFt, daysBack) {
+      resultsPanel.style.display = 'block';
+      resultsHeader.textContent = tickets.length + ' ticket(s) within ' + radiusFt + ' ft';
+
+      resultsList.innerHTML = '';
+
+      if (tickets.length === 0) {
+        resultsList.innerHTML = '<div class="p-3 text-center" style="color: var(--bs-secondary-color);">No tickets found.</div>';
+        return;
+      }
+
+      tickets.forEach(function(t) {
+        const item = document.createElement('div');
+        item.className = 'nearby-ticket-item';
+
+        const typeLabel = (t.result?.ticketType || t.result?.typeOfWork || 'Unknown').replace(/_/g, ' ');
+        const statusLabel = (t.result?.status || '').replace(/_/g, ' ');
+        const cityLabel = t.result?.city || '';
+        const releasedAt = t.result?.releasedAt ? new Date(t.result.releasedAt) : null;
+        const ageStr = releasedAt ? formatAge(releasedAt) : '';
+
+        item.innerHTML =
+          '<span class="ticket-dist">' + t.distance_ft + ' ft</span>' +
+          '<div class="ticket-num">#' + t.ticket_number + '</div>' +
+          '<div class="ticket-meta">' + typeLabel + (statusLabel ? ' &middot; ' + statusLabel : '') +
+          (cityLabel ? ' &middot; ' + cityLabel : '') +
+          (ageStr ? ' &middot; Released ' + ageStr + ' ago' : '') + '</div>';
+
+        item.addEventListener('click', function() {
+          // Zoom to ticket and show popup
+          map.getView().animate({
+            center: ol.proj.fromLonLat([t.longitude, t.latitude]),
+            zoom: 17,
+            duration: 500
+          });
+
+          const content = document.createElement('div');
+          content.innerHTML =
+            '<h6 class="mb-2">#' + t.ticket_number + '</h6>' +
+            '<table class="table table-sm mb-0">' +
+            '<tr><td><strong>Type:</strong></td><td>' + typeLabel + '</td></tr>' +
+            (statusLabel ? '<tr><td><strong>Status:</strong></td><td>' + statusLabel + '</td></tr>' : '') +
+            (cityLabel ? '<tr><td><strong>City:</strong></td><td>' + cityLabel + '</td></tr>' : '') +
+            '<tr><td><strong>Distance:</strong></td><td>' + t.distance_ft + ' ft</td></tr>' +
+            '</table>';
+
+          showTicketPopup(ol.proj.fromLonLat([t.longitude, t.latitude]), content.outerHTML);
+        });
+
+        resultsList.appendChild(item);
+      });
+    }
+
+    function formatAge(date) {
+      const now = new Date();
+      const diffMs = now - date;
+      const diffH = Math.floor(diffMs / 3600000);
+      const diffD = Math.floor(diffH / 24);
+
+      if (diffD > 0) return diffD + 'd ' + (diffH % 24) + 'h';
+      if (diffH > 0) return diffH + 'h';
+      const diffM = Math.floor(diffMs / 60000);
+      return diffM + 'm';
+    }
+  </script>
+</body>
+</html>

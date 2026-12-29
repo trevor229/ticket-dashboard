@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>811 Ticket Dashboard</title>
+
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/ol.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+  <!-- ==================== MAP ==================== -->
+  <div id="map"></div>
+
+  <!-- ==================== HAMBURGER BUTTON ==================== -->
+  <button id="sidebar-toggle" class="btn btn-dark shadow" type="button" aria-label="Toggle sidebar">
+    &#9776;
+  </button>
+
+  <!-- ==================== REFRESH BUTTON ==================== -->
+  <button id="refresh-btn" class="btn btn-primary shadow" type="button" title="Reload tickets from database">
+    &#8635; Refresh
+  </button>
+
+  <!-- ==================== NEARBY SEARCH BUTTON ==================== -->
+  <a id="nearby-btn" href="/nearby" class="btn btn-info shadow" title="Find tickets near your location">
+    &#128205; Nearby
+  </a>
+
+  <!-- ==================== SIDEBAR OVERLAY ==================== -->
+  <div id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <h5 class="mb-0">Ticket Dashboard</h5>
+      <small class="text-muted">JULIE / iPrism &middot; Illinois</small>
+    </div>
+
+    <div class="sidebar-body">
+
+      <!-- ===== Display Cities Section ===== -->
+      <div class="sidebar-section" id="section-display">
+        <div class="sidebar-section-header" data-toggle="collapse" data-target="#display-cities-list">
+          <span>Display Cities</span>
+          <span class="chevron">&#9662;</span>
+        </div>
+        <div class="collapse show" id="display-cities-list">
+          <div class="sidebar-section-body">
+            <!-- Add city form -->
+            <div class="mb-3">
+              <button class="btn btn-sm btn-outline-primary w-100" onclick="openAddCityModal()">
+                + Add City
+              </button>
+            </div>
+            <!-- City list -->
+            <div id="display-city-list">
+              {% for city in display_cities %}
+              <div class="city-item" data-city-id="{{ city.id }}">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <input class="form-check-input me-1 city-toggle" type="checkbox"
+                      {{ 'checked' if city.enabled else '' }} data-city-id="{{ city.id }}">
+                    <strong>{{ city.name }}</strong>
+                  </div>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary btn-sm city-edit" title="Edit">&#9998;</button>
+                    <button class="btn btn-outline-danger btn-sm city-delete" title="Delete">&times;</button>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            <div id="display-city-empty" class="text-muted small {% if display_cities %}d-none{% endif %}">
+              No cities yet. Add one to start filtering tickets.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Notification Areas Section ===== -->
+      <div class="sidebar-section" id="section-notification">
+        <div class="sidebar-section-header" data-toggle="collapse" data-target="#notification-areas-list">
+          <span>Notification Areas</span>
+          <span class="chevron">&#9662;</span>
+        </div>
+        <div class="collapse show" id="notification-areas-list">
+          <div class="sidebar-section-body">
+            <div class="mb-3">
+              <button class="btn btn-sm btn-outline-warning w-100" onclick="openAddAreaModal()">
+                + Add Notification Area
+              </button>
+            </div>
+            <div id="notification-area-list">
+              {% for area in notification_areas %}
+              <div class="area-item" data-area-id="{{ area.id }}" data-area-type="notification">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <input class="form-check-input me-1 area-toggle" type="checkbox"
+                      {{ 'checked' if area.enabled else '' }} data-area-id="{{ area.id }}">
+                    <strong>{{ area.name }}</strong>
+                  </div>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary btn-sm area-edit" title="Edit">&#9998;</button>
+                    <button class="btn btn-outline-danger btn-sm area-delete" title="Delete">&times;</button>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            <div id="notification-area-empty" class="text-muted small {% if notification_areas %}d-none{% endif %}">
+              No notification areas yet. Add one for email/Discord alerts.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Bookmarks Section ===== -->
+      <div class="sidebar-section" id="section-bookmarks">
+        <div class="sidebar-section-header" data-toggle="collapse" data-target="#bookmarks-list">
+          <span>Bookmarks</span>
+          <span class="chevron">&#9662;</span>
+        </div>
+        <div class="collapse show" id="bookmarks-list">
+          <div class="sidebar-section-body">
+            <div id="bookmark-list">
+              {% for ticket in bookmarked_tickets %}
+              <div class="bookmark-item" data-ticket-number="{{ ticket.ticket_number }}">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>{{ ticket.ticket_number }}</strong><br>
+                    <small class="text-muted">{{ ticket.city }}, {{ ticket.county }}</small>
+                  </div>
+                  <button class="btn btn-sm btn-outline-warning bookmark-remove" title="Remove bookmark">&#9733;</button>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            <div id="bookmark-empty" class="text-muted small {% if bookmarked_tickets %}d-none{% endif %}">
+              No bookmarked tickets. Star a ticket from its popup to keep it visible.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.sidebar-body -->
+
+    <div class="sidebar-footer">
+      <div class="d-flex justify-content-between align-items-center">
+        <a href="/health" class="text-muted small">Health / Status</a>
+        <button id="theme-toggle" class="btn btn-sm btn-outline-secondary theme-toggle-btn" title="Toggle dark/light mode">
+          <span id="theme-icon">&#9790;</span>
+        </button>
+      </div>
+    </div>
+  </div><!-- /#sidebar -->
+
+
+  <!-- ==================== ADD/EDIT CITY MODAL ==================== -->
+  <div class="modal fade" id="cityModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="cityModalTitle">Add City</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="cityModalId" value="">
+
+          <div class="mb-3">
+            <label for="cityNameInput" class="form-label">City Name</label>
+            <input type="text" class="form-control" id="cityNameInput" placeholder="e.g. Frankfort">
+            <small class="text-muted">Must match the city name in JULIE/iPrism ticket records.</small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="cityModalSave">Save City</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== ADD/EDIT AREA MODAL ==================== -->
+  <div class="modal fade" id="areaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="areaModalTitle">Add Notification Area</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="areaModalType" value="notification">
+          <input type="hidden" id="areaModalId" value="">
+
+          <div class="mb-3">
+            <label for="areaNameInput" class="form-label">Area Name</label>
+            <input type="text" class="form-control" id="areaNameInput" placeholder="e.g. Downtown Joliet">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">WKT Geometry</label>
+            <textarea class="form-control font-monospace" id="areaWktInput" rows="5"
+              placeholder="POLYGON((-88.1 41.5, -88.0 41.5, -88.0 41.6, -88.1 41.6, -88.1 41.5))"></textarea>
+          </div>
+
+          <div class="d-flex gap-2 mb-3">
+            <button class="btn btn-outline-secondary btn-sm" id="drawPolygonBtn">Draw on Map</button>
+            <button class="btn btn-outline-secondary btn-sm" id="clearDrawBtn">Clear Drawing</button>
+            <button class="btn btn-outline-primary btn-sm" id="plotWktBtn">Plot WKT</button>
+          </div>
+
+          <div id="areaDrawMap" style="height: 350px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="areaModalSave">Save Area</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== DELETE CONFIRM MODAL ==================== -->
+  <div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Delete</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Delete <strong id="deleteAreaName"></strong>?</p>
+          <input type="hidden" id="deleteAreaId" value="">
+          <input type="hidden" id="deleteAreaType" value="">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+          <button type="button" class="btn btn-danger" id="deleteConfirmBtn">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== TICKET DETAIL MODAL ==================== -->
+  <div class="modal fade" id="ticketModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="ticketModalTitle">Ticket Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="ticketModalBody">
+          <div class="text-center py-4">
+            <div class="spinner-border"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script src="/static/vendor/ol.js"></script>
+  <script src="/static/vendor/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Server-rendered initial data
+    window.INITIAL_CONFIG = {{ {
+      "colors": {
+        "normal": config.colors.normal,
+        "emergency": config.colors.emergency,
+        "damage": config.colors.damage,
+        "pin_radius": config.colors.pin_radius
+      },
+      "retention_days": config.tickets.retention_days,
+      "ticket_url_template": config.tickets.ticket_url_template,
+      "map_embed_url_template": config.tickets.map_embed_url_template
+    } | tojson }};
+
+    window.INITIAL_CITIES = {{ display_cities | tojson }};
+
+    window.INITIAL_AREAS = {{ notification_areas | tojson }};
+
+    window.INITIAL_BOOKMARKS = {{ bookmarked_tickets | map(attribute='ticket_number') | list | tojson }};
+  </script>
+  <script src="/static/js/app.js"></script>
+</body>
+
+</html>

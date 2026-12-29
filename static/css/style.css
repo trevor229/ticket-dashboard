@@ -1,0 +1,456 @@
+/* ==================== Theme Variables ==================== */
+
+:root,
+[data-theme="dark"] {
+  --td-bg: #1a1a2e;
+  --td-bg-secondary: #16213e;
+  --td-bg-tertiary: #0f3460;
+  --td-sidebar-bg: #1e1e30;
+  --td-sidebar-header-bg: #16213e;
+  --td-sidebar-footer-bg: #16213e;
+  --td-border: #2a2a4a;
+  --td-text: #e2e8f0;
+  --td-text-muted: #94a3b8;
+  --td-text-heading: #f1f5f9;
+  --td-hover-bg: #2a2a4a;
+  --td-area-bg: #1e2a3a;
+  --td-area-border: #2a3a4a;
+  --td-bookmark-bg: #2a2520;
+  --td-bookmark-border: #4a3520;
+  --td-popup-bg: #1e1e30;
+  --td-popup-text: #e2e8f0;
+  --td-popup-heading: #f1f5f9;
+  --td-section-hover: #252545;
+  --td-map-bg: #1a1a2e;
+}
+
+[data-theme="light"] {
+  --td-bg: #ffffff;
+  --td-bg-secondary: #f8f9fa;
+  --td-bg-tertiary: #e9ecef;
+  --td-sidebar-bg: #fff;
+  --td-sidebar-header-bg: #f8f9fa;
+  --td-sidebar-footer-bg: #f8f9fa;
+  --td-border: #dee2e6;
+  --td-text: #1f2937;
+  --td-text-muted: #6c757d;
+  --td-text-heading: #1f2937;
+  --td-hover-bg: #f3f4f6;
+  --td-area-bg: #f9fafb;
+  --td-area-border: #e5e7eb;
+  --td-bookmark-bg: #fffbeb;
+  --td-bookmark-border: #fde68a;
+  --td-popup-bg: #fff;
+  --td-popup-text: #1f2937;
+  --td-popup-heading: #1f2937;
+  --td-section-hover: #f3f4f6;
+  --td-map-bg: #fff;
+}
+
+
+/* ==================== Map ==================== */
+
+#map {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  background: var(--td-map-bg);
+}
+
+
+/* ==================== Sidebar Toggle Button ==================== */
+
+#sidebar-toggle {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 1000;
+  width: 44px;
+  height: 44px;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0;
+  border-radius: 6px;
+}
+
+
+/* ==================== Refresh Button ==================== */
+
+#refresh-btn {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 1000;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  border-radius: 6px;
+}
+
+
+/* ==================== Nearby Search Button ==================== */
+
+#nearby-btn {
+  position: absolute;
+  top: 62px;
+  right: 15px;
+  z-index: 1000;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+#nearby-btn:hover {
+  color: #fff;
+}
+
+
+/* ==================== Sidebar ==================== */
+
+.sidebar {
+  position: absolute;
+  top: 0;
+  left: -340px;
+  width: 320px;
+  height: 100%;
+  background: var(--td-sidebar-bg);
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.3);
+  z-index: 999;
+  transition: left 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar.open {
+  left: 0;
+}
+
+.sidebar-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--td-border);
+  background: var(--td-sidebar-header-bg);
+  flex-shrink: 0;
+  text-align: right; /* keep title clear of the hamburger button */
+}
+
+.sidebar-header h5 {
+  font-weight: 600;
+  color: var(--td-text-heading);
+}
+
+.sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.sidebar-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--td-border);
+  background: var(--td-sidebar-footer-bg);
+  flex-shrink: 0;
+}
+
+.sidebar-footer a {
+  color: var(--td-text-muted);
+  text-decoration: none;
+}
+
+.sidebar-footer a:hover {
+  color: var(--td-text);
+}
+
+.theme-toggle-btn {
+  padding: 2px 8px;
+  font-size: 1rem;
+  line-height: 1.2;
+  border-color: var(--td-border);
+  color: var(--td-text-muted);
+}
+
+.theme-toggle-btn:hover {
+  background: var(--td-hover-bg);
+  color: var(--td-text);
+  border-color: var(--td-border);
+}
+
+
+/* ==================== Sidebar Sections ==================== */
+
+.sidebar-section {
+  margin-bottom: 4px;
+}
+
+.sidebar-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--td-text);
+  border-left: 3px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.sidebar-section-header:hover {
+  background: var(--td-section-hover);
+  border-left-color: #3B82F6;
+}
+
+.sidebar-section-header .chevron {
+  font-size: 0.75rem;
+  color: var(--td-text-muted);
+  transition: transform 0.2s;
+}
+
+.sidebar-section-body {
+  padding: 8px 20px 16px;
+}
+
+
+/* ==================== Area Items ==================== */
+
+.area-item {
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  background: var(--td-area-bg);
+  border: 1px solid var(--td-area-border);
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.area-item:hover {
+  background: var(--td-hover-bg);
+}
+
+.area-item .form-check-input {
+  cursor: pointer;
+}
+
+.area-item strong {
+  font-size: 0.9rem;
+  color: var(--td-text-heading);
+}
+
+
+/* ==================== City Items ==================== */
+
+.city-item {
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  background: var(--td-area-bg);
+  border: 1px solid var(--td-area-border);
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.city-item:hover {
+  background: var(--td-hover-bg);
+}
+
+.city-item strong {
+  font-size: 0.9rem;
+  color: var(--td-text-heading);
+}
+
+
+/* ==================== Bookmark Items ==================== */
+
+.bookmark-item {
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  background: var(--td-bookmark-bg);
+  border: 1px solid var(--td-bookmark-border);
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.bookmark-item:hover {
+  background: var(--td-hover-bg);
+}
+
+.bookmark-item strong {
+  font-size: 0.9rem;
+  color: var(--td-text-heading);
+}
+
+
+/* ==================== Ticket Popup (fixed position) ==================== */
+
+.ol-popup {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--td-popup-bg);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  padding: 12px;
+  width: 300px;
+  max-height: 50vh;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.ticket-popup h6 {
+  font-weight: 600;
+  color: var(--td-popup-heading);
+  margin-bottom: 8px;
+}
+
+.ticket-popup .table {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+
+.ticket-popup .table td {
+  padding: 3px 6px;
+  border: none;
+  color: var(--td-popup-text);
+  background-color: transparent;
+}
+
+.ticket-popup .btn-group {
+  display: flex;
+  gap: 6px;
+}
+
+
+/* ==================== Modal Tweaks ==================== */
+
+.modal-lg {
+  max-width: 900px;
+}
+
+#ticketModalBody h6 {
+  font-weight: 600;
+  color: var(--td-text-heading);
+  margin-bottom: 8px;
+  margin-top: 12px;
+}
+
+#ticketModalBody .table td {
+  padding: 4px 8px;
+  color: var(--td-text);
+  background-color: transparent;
+}
+
+#ticketModalBody .table th {
+  color: var(--td-text-heading);
+  background-color: transparent;
+}
+
+
+/* ==================== Theme-aware Bootstrap Overrides ==================== */
+
+[data-theme="dark"] body {
+  background-color: var(--td-bg);
+  color: var(--td-text);
+}
+
+[data-theme="dark"] .modal-content {
+  background: var(--td-sidebar-bg);
+  color: var(--td-text);
+  border-color: var(--td-border);
+}
+
+[data-theme="dark"] .modal-header {
+  border-bottom-color: var(--td-border);
+}
+
+[data-theme="dark"] .modal-footer {
+  border-top-color: var(--td-border);
+}
+
+[data-theme="dark"] .btn-close {
+  filter: invert(1);
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select {
+  background: var(--td-bg-secondary);
+  border-color: var(--td-border);
+  color: var(--td-text);
+}
+
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus {
+  background: var(--td-bg-secondary);
+  color: var(--td-text);
+}
+
+[data-theme="dark"] .table {
+  --bs-table-color: var(--td-text);
+  --bs-table-border-color: var(--td-border);
+  --bs-table-bg: transparent;
+  color: var(--td-text);
+}
+
+[data-theme="dark"] .table td,
+[data-theme="dark"] .table th {
+  color: var(--td-text);
+  background-color: transparent;
+}
+
+[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > * {
+  color: var(--td-text);
+  background-color: transparent;
+}
+
+[data-theme="dark"] .table-hover > tbody > tr:hover > * {
+  color: var(--td-text);
+  background-color: var(--td-hover-bg);
+}
+
+[data-theme="dark"] .text-muted {
+  color: var(--td-text-muted) !important;
+}
+
+[data-theme="dark"] #areaDrawMap {
+  border-color: var(--td-border) !important;
+}
+
+
+/* ==================== Responsive ==================== */
+
+@media (max-width: 576px) {
+  .sidebar {
+    width: 280px;
+    left: -300px;
+  }
+
+  #sidebar-toggle {
+    top: 10px;
+    left: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  #refresh-btn {
+    top: 10px;
+    right: 10px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
+
+  #nearby-btn {
+    top: 52px;
+    right: 10px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
+
+  .ol-popup {
+    width: calc(100% - 20px);
+    max-width: 300px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

@@ -1,0 +1,61 @@
+# Ticket Dashboard Configuration
+
+# JULIE/iPrism API
+api:
+  base_url: "https://julie.iprism.occinc.com"
+  state: "IL"
+  request_delay_seconds: 0.5  # Delay between ticket detail requests
+  max_retries: 3
+  retry_backoff_base: 2  # Exponential backoff: 1s, 2s, 4s
+
+# Polling Schedule
+polling:
+  poll_on_startup: true
+  daily_poll_cron: "0 6 * * *"  # 6 AM UTC daily (all tickets)
+  hourly_poll_cron: "0 * * * *"  # Every hour on the hour (damage/exposed only)
+  poll_days_back: 7  # Search window for releasedFrom
+
+# Ticket Display
+tickets:
+  retention_days: 7  # Remove from map after N days (unless bookmarked)
+  max_results_display: 1000  # Warning threshold
+  ticket_url_template: "https://julie.iprism.occinc.com/search-tickets/IL/###"  # ### = ticket number
+  map_embed_url_template: "https://julie.iprism.occinc.com/v1/public/tickets/IL/###/map"  # PNG image of ticket location
+
+# Pin Colors (hex RGB)
+colors:
+  normal: "#3B82F6"      # Blue
+  emergency: "#EF4444"   # Red
+  damage: "#A855F7"      # Purple
+  pin_radius: 8          # Pixel radius for all pins
+
+# Notifications
+notifications:
+  webpage_url: "http://localhost:8000"  # Dashboard URL for Discord embed header link
+  email:
+    enabled: true
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    username: "example@example.com"
+    password: "gmailpasswd"  # Gmail app password, not account password
+    recipient: "example@example.com"
+  
+  discord:
+    enabled: true
+    webhook_url: "https://discord.com/api/webhooks/1587409895068532736/blahblah"
+
+# Database
+database:
+  path: "data/app.db"
+
+# Logging
+logging:
+  level: "INFO"
+  file: "logs/app.log"
+  max_bytes: 10485760  # 10 MB
+  backup_count: 5
+
+# Server
+server:
+  host: "0.0.0.0"
+  port: 8000

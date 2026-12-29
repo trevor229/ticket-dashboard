@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Status - Ticket Dashboard</title>
+    <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body { background-color: var(--td-bg); color: var(--td-text); }
+        .container { max-width: 1200px; margin-top: 30px; }
+        .card { margin-bottom: 20px; background: var(--td-sidebar-bg); border-color: var(--td-border); }
+        .card-header { background: var(--td-sidebar-header-bg); border-bottom-color: var(--td-border); }
+        .stat-card { text-align: center; padding: 20px; }
+        .stat-value { font-size: 2.5rem; font-weight: bold; color: #3B82F6; }
+        .stat-label { color: var(--td-text-muted); font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Ticket Dashboard Health</h1>
+            <div class="d-flex gap-2">
+                <button id="theme-toggle" class="btn btn-outline-secondary" title="Toggle dark/light mode">
+                    <span id="theme-icon">&#9790;</span>
+                </button>
+                <a href="/nearby" class="btn btn-outline-info">Nearby Search</a>
+                <a href="/" class="btn btn-outline-primary">&larr; Back to Map</a>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-value">{{ stats.total_tickets }}</div>
+                    <div class="stat-label">Total Tickets</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-value">{{ stats.bookmarked_tickets }}</div>
+                    <div class="stat-label">Bookmarked</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-value">{{ stats.display_cities }}</div>
+                    <div class="stat-label">Display Cities</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="stat-value">{{ stats.notification_areas }}</div>
+                    <div class="stat-label">Notification Areas</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Poll Runs -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Recent Poll Runs</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Started</th>
+                                <th>Duration</th>
+                                <th>Found</th>
+                                <th>New</th>
+                                <th>Details</th>
+                                <th>Errors</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for poll in recent_polls %}
+                            <tr>
+                                <td>{{ poll.id }}</td>
+                                <td><span class="badge bg-{{ 'primary' if poll.poll_type == 'daily' else 'info' }}">{{ poll.poll_type }}</span></td>
+                                <td><span class="badge bg-{{ 'success' if poll.status == 'completed' else ('danger' if poll.status == 'failed' else 'warning') }}">{{ poll.status }}</span></td>
+                                <td>{{ poll.started_at[:19] if poll.started_at else 'N/A' }}</td>
+                                <td>{{ '%.1f'|format(poll.duration_seconds) if poll.duration_seconds else 'N/A' }}s</td>
+                                <td>{{ poll.tickets_found }}</td>
+                                <td>{{ poll.tickets_new }}</td>
+                                <td>{{ poll.details_fetched }}</td>
+                                <td class="small">{{ poll.errors[:100] if poll.errors else '' }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if not recent_polls %}
+                            <tr><td colspan="9" class="text-center text-muted">No poll runs yet</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Display Cities -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Display Cities</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for city in display_cities %}
+                            <tr>
+                                <td>{{ city.id }}</td>
+                                <td><strong>{{ city.name }}</strong></td>
+                                <td><span class="badge bg-{{ 'success' if city.enabled else 'secondary' }}">{{ 'Enabled' if city.enabled else 'Disabled' }}</span></td>
+                            </tr>
+                            {% endfor %}
+                            {% if not display_cities %}
+                            <tr><td colspan="3" class="text-center text-muted">No display cities</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Areas -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Notification Areas</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Status</th>
+                                <th>WKT (preview)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for area in notification_areas %}
+                            <tr>
+                                <td>{{ area.id }}</td>
+                                <td><strong>{{ area.name }}</strong></td>
+                                <td><span class="badge bg-{{ 'success' if area.enabled else 'secondary' }}">{{ 'Enabled' if area.enabled else 'Disabled' }}</span></td>
+                                <td class="small font-monospace">{{ area.wkt[:60] }}...</td>
+                            </tr>
+                            {% endfor %}
+                            {% if not notification_areas %}
+                            <tr><td colspan="4" class="text-center text-muted">No notification areas</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Config Summary -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Configuration</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>API</h6>
+                        <ul class="small">
+                            <li><strong>Base URL:</strong> {{ config.api.base_url }}</li>
+                            <li><strong>State:</strong> {{ config.api.state }}</li>
+                            <li><strong>Request Delay:</strong> {{ config.api.request_delay_seconds }}s</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Polling</h6>
+                        <ul class="small">
+                            <li><strong>Daily Poll:</strong> {{ config.polling.daily_poll_cron }}</li>
+                            <li><strong>Hourly Poll:</strong> {{ config.polling.hourly_poll_cron }}</li>
+                            <li><strong>Poll Days Back:</strong> {{ config.polling.poll_days_back }}</li>
+                            <li><strong>Poll on Startup:</strong> {{ 'Yes' if config.polling.poll_on_startup else 'No' }}</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h6>Tickets</h6>
+                        <ul class="small">
+                            <li><strong>Retention:</strong> {{ config.tickets.retention_days }} days</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Notifications</h6>
+                        <ul class="small">
+                            <li><strong>Email:</strong> {{ 'Enabled' if config.notifications.email.enabled else 'Disabled' }}</li>
+                            <li><strong>Discord:</strong> {{ 'Enabled' if config.notifications.discord.enabled else 'Disabled' }}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+      // Theme toggle for health page
+      (function() {
+        const html = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        const icon = document.getElementById('theme-icon');
+
+        function applyTheme(theme) {
+          html.setAttribute('data-theme', theme);
+          localStorage.setItem('ticket-dash-theme', theme);
+          icon.innerHTML = theme === 'dark' ? '&#9790;' : '&#9728;';
+        }
+
+        const saved = localStorage.getItem('ticket-dash-theme') || 'dark';
+        applyTheme(saved);
+
+        btn.addEventListener('click', function() {
+          const current = html.getAttribute('data-theme');
+          applyTheme(current === 'dark' ? 'light' : 'dark');
+        });
+      })();
+    </script>
+</body>
+</html>
