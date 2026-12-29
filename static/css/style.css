@@ -455,6 +455,34 @@
   border-color: var(--td-border) !important;
 }
 
+/* Card headers (health page + sidebar sections) */
+[data-theme="dark"] .card-header h5,
+[data-theme="dark"] .card-header h6 {
+  color: var(--td-text-heading);
+}
+
+/* Configuration section text on health page */
+[data-theme="dark"] .card-body h6 {
+  color: var(--td-text-heading);
+}
+
+[data-theme="dark"] .card-body ul li,
+[data-theme="dark"] .card-body p {
+  color: var(--td-text);
+}
+
+/* Modal titles */
+[data-theme="dark"] .modal-title {
+  color: var(--td-text-heading);
+}
+
+/* Form placeholders */
+[data-theme="dark"] .form-control::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #6c757d;
+  opacity: 1;
+}
+
 
 /* ==================== Responsive ==================== */
 
