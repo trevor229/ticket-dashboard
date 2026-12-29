@@ -454,3 +454,44 @@
     transform: translateX(-50%);
   }
 }
+
+/* ==================== Age Filter Slider ==================== */
+
+#age-slider-container {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: var(--td-sidebar-bg);
+  border: 1px solid var(--td-border);
+  border-radius: 8px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+#age-slider-label {
+  font-size: 0.8rem;
+  color: var(--td-text);
+  white-space: nowrap;
+  user-select: none;
+}
+
+#age-slider {
+  width: 140px;
+  cursor: pointer;
+  accent-color: #0d6efd;
+}
+
+@media (max-width: 576px) {
+  #age-slider-container {
+    bottom: 12px;
+    padding: 6px 12px;
+  }
+  #age-slider {
+    width: 100px;
+  }
+}

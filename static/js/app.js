@@ -44,6 +44,45 @@ function showToast(message, type = 'info') {
   toast.addEventListener('hidden.bs.toast', () => toast.remove());
 }
 
+// ==================== Age Filter Slider ====================
+
+function initAgeSlider() {
+  const slider = document.getElementById('age-slider');
+  const label = document.getElementById('age-slider-label');
+  const maxDays = window.INITIAL_CONFIG.retention_days || 7;
+
+  slider.max = maxDays;
+  slider.value = maxDays;
+  slider.step = maxDays <= 3 ? 0.5 : (maxDays <= 14 ? 1 : 2);
+  label.textContent = `Show tickets \u2264 ${maxDays} days`;
+
+  slider.addEventListener('input', () => {
+    const val = parseFloat(slider.value);
+    label.textContent = `Show tickets \u2264 ${val % 1 === 0 ? val : val.toFixed(1)} day${val == 1 ? '' : 's'}`;
+    applyAgeFilter();
+  });
+}
+
+function applyAgeFilter() {
+  const slider = document.getElementById('age-slider');
+  if (!slider) return;
+  const maxAgeDays = parseFloat(slider.value);
+
+  ticketVectorSource.getFeatures().forEach(feature => {
+    const age = feature.get('age');
+    const bookmarked = feature.get('bookmarked');
+    // Bookmarked tickets always visible; others filtered by age
+    if (bookmarked || age === null || age <= maxAgeDays) {
+      feature.set('_filteredOut', false);
+    } else {
+      feature.set('_filteredOut', true);
+    }
+  });
+
+  // Trigger layer re-render so the style function re-evaluates
+  ticketVectorSource.changed();
+}
+
 // ==================== Initialization ====================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -51,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMap();
   initModals();
   initSidebar();
+  initAgeSlider();
   loadTickets();
 });
 
@@ -118,6 +158,9 @@ function initMap() {
   const ticketsLayer = new ol.layer.Vector({
     source: ticketVectorSource,
     style: feature => {
+      // Hide if filtered out by age slider
+      if (feature.get('_filteredOut')) return [];
+
       const type = feature.get('ticketType');
       const bookmarked = feature.get('bookmarked');
       const age = feature.get('age'); // days since releasedAt
@@ -249,6 +292,9 @@ async function loadTickets() {
 
     // Attach click handler for popups
     attachTicketClickHandler();
+
+    // Apply current age filter to newly loaded tickets
+    applyAgeFilter();
 
   } catch (err) {
     console.error('Failed to load tickets:', err);
