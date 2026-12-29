@@ -136,8 +136,7 @@
 
 @media (max-width: 576px) {
   #address-search-btn {
-    top: 109px;
-    right: 15px;
+    display: none;
   }
   #address-search-bar {
     width: 220px;
@@ -324,7 +323,7 @@
 
 .ol-popup {
   position: absolute;
-  bottom: 14px;
+  bottom: 70px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--td-popup-bg);
@@ -518,6 +517,7 @@
     max-width: 300px;
     left: 50%;
     transform: translateX(-50%);
+    bottom: 62px;
   }
 }
 

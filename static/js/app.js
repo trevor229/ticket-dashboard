@@ -97,6 +97,7 @@ function initAddressSearch() {
   const input = document.getElementById('address-input');
   const goBtn = document.getElementById('address-search-go');
   const closeBtn = document.getElementById('address-search-close');
+  const mobileBtn = document.getElementById('address-search-btn-mobile');
 
   // Create a dedicated source for the address marker
   addressMarkerSource = new ol.source.Vector();
@@ -112,13 +113,29 @@ function initAddressSearch() {
   });
   map.addLayer(markerLayer);
 
-  // Toggle search bar
-  searchBtn.addEventListener('click', () => {
+  function toggleSearchBar() {
     searchBar.classList.toggle('d-none');
     if (!searchBar.classList.contains('d-none')) {
       input.focus();
     }
-  });
+  }
+
+  // Toggle search bar (desktop button)
+  if (searchBtn) {
+    searchBtn.addEventListener('click', toggleSearchBar);
+  }
+
+  // Toggle search bar (mobile sidebar button)
+  if (mobileBtn) {
+    mobileBtn.addEventListener('click', () => {
+      toggleSearchBar();
+      // Close sidebar after opening search on mobile
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+      }
+    });
+  }
 
   closeBtn.addEventListener('click', () => {
     searchBar.classList.add('d-none');
