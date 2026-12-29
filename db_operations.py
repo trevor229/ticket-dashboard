@@ -374,7 +374,9 @@ class Database:
     
     async def cleanup_old_tickets(self, retention_days: int) -> int:
         """Delete tickets older than retention_days (unless bookmarked). Returns count deleted."""
-        cutoff = utcnow() - timedelta(days=retention_days)
+        # Add 1-day buffer so tickets at the edge of the search window
+        # aren't immediately deleted after being inserted by the same poll.
+        cutoff = utcnow() - timedelta(days=retention_days + 1)
         cutoff_str = cutoff.isoformat()
         
         cursor = await self.db.execute(
